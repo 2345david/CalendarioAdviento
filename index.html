@@ -140,6 +140,7 @@ const PARA='Para mi bebé';          // nombre de ella
 const DE='Tu niño';           // tu firma
 const ANIO=2026, MES=11;       // diciembre (0 = enero)
 const WHATSAPP='34679219416';  // tu número de WhatsApp
+const BUZON='https://ntfy.sh/vales-6q60yhrso0w6bhttdz8ysa';
 const VAPID='BJjIgHGMgQ-ljF2M2_ifc9XuE-_m0Cv9azaa76-khY1UAPrSP5Yvmu8rc_ng9CZ7ucgjkC2fGuJnnrv87Znsyjw';
 /* cada día: [icono, vale, condiciones, mensaje para ella] */
 const DIAS=[
@@ -310,6 +311,13 @@ function setupButtons(){
   nb.onclick=on?showCode:enablePush;
 }
 function b64(u){const p='='.repeat((4-u.length%4)%4),s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}
+async function sendSub(sub){
+  // Deja la "dirección" de avisos de este móvil en el buzón; GitHub la recoge sola.
+  const code=JSON.stringify(sub);
+  if(store.get('vales2-sent','')===code)return true;
+  try{const r=await fetch(BUZON,{method:'POST',body:code});if(r.ok){store.set('vales2-sent',code);return true}}catch(e){}
+  return false;
+}
 async function enablePush(){
   try{
     const perm=await Notification.requestPermission();
@@ -317,18 +325,19 @@ async function enablePush(){
     reg=reg||await navigator.serviceWorker.ready;
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
-    store.set('vales2-push',true);store.set('vales2-sub',JSON.stringify(sub));
+    store.set('vales2-push',true);
+    const ok=await sendSub(sub);
     reg.showNotification('¡Avisos activados!',{body:'Cada mañana te avisaré cuando tengas un vale nuevo.',icon:'icon-192.png',badge:'badge-96.png',tag:'vale'});
-    setupButtons();showCode(true);
+    setupButtons();showCode(ok);
   }catch(e){toast('No he podido activar los avisos en este móvil')}
 }
-async function showCode(first){
-  let code=store.get('vales2-sub','');
-  try{reg=reg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){code=JSON.stringify(sub);store.set('vales2-sub',code)}}catch(e){}
-  sheetHTML(`<span class="tag">${svg('bell')}Avisos</span><h2 id="ct" style="font:400 30px/1.1 'Instrument Serif',serif;margin:12px 0 4px">${first===true?'¡Casi listo!':'Avisos activados'}</h2>
-   <p style="margin:6px 0 0">Último paso: envíale este código a ${DE.toLowerCase()} para que tus avisos lleguen cada mañana.</p>
-   <a class="okbtn green" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(code)}" target="_blank" rel="noopener">${svg('wa')}Enviar código por WhatsApp</a>`);
+async function showCode(ok){
+  if(ok===undefined){try{reg=reg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();ok=sub?await sendSub(sub):false}catch(e){ok=false}}
+  sheetHTML(`<span class="tag">${svg('bell')}Avisos</span><h2 id="ct" style="font:400 30px/1.1 'Instrument Serif',serif;margin:12px 0 4px">${ok?'¡Todo listo!':'Casi listo'}</h2>
+   <p style="margin:6px 0 0">${ok?'Cada mañana te llegará un aviso cuando tengas un vale nuevo esperándote.':'No he podido conectar ahora mismo. Vuelve a pulsar «Avisos activados» cuando tengas internet.'}</p>`);
 }
+// Si el móvil cambia su dirección de avisos, se vuelve a dejar en el buzón sin que ella haga nada.
+(async()=>{try{if(Notification.permission==='granted'&&store.get('vales2-push',false)){const r=await navigator.serviceWorker.ready;const sub=await r.pushManager.getSubscription();if(sub)sendSub(sub)}}catch(e){}})();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{reg=r}).catch(()=>{})}
 setupButtons();
 

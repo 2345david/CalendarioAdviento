@@ -1,22 +1,73 @@
-// Envía el aviso del día a su móvil. Lo ejecuta GitHub cada mañana (ver .github/workflows/aviso-diario.yml).
+// Lo ejecuta GitHub cada hora en diciembre (ver .github/workflows/aviso-diario.yml):
+// 1) recoge del buzón los móviles que han activado los avisos,
+// 2) les da la bienvenida,
+// 3) por la mañana envía el aviso del vale del día (una sola vez al día).
 import webpush from 'web-push';
+import fs from 'node:fs';
 
 const PUBLICA = 'BJjIgHGMgQ-ljF2M2_ifc9XuE-_m0Cv9azaa76-khY1UAPrSP5Yvmu8rc_ng9CZ7ucgjkC2fGuJnnrv87Znsyjw';
+const BUZON = 'https://ntfy.sh/vales-6q60yhrso0w6bhttdz8ysa';
 const PRIVADA = process.env.VAPID_PRIVATE;
-const CODIGOS = process.env.PUSH_SUBSCRIPTION || '';
 const PRUEBA = process.env.PRUEBA === 'true';
+const ESTADO = 'avisos/suscripciones.json';
 
-if (!PRIVADA || !CODIGOS.trim()) {
-  console.log('Faltan los secretos VAPID_PRIVATE o PUSH_SUBSCRIPTION. No se envía nada.');
-  process.exit(0);
+if (!PRIVADA) { console.log('Falta el secreto VAPID_PRIVATE.'); process.exit(1); }
+webpush.setVapidDetails('mailto:avisos@example.com', PUBLICA, PRIVADA);
+
+// ---------- estado guardado en el repositorio ----------
+let estado = { moviles: [], ultimoAviso: '' };
+try { estado = { ...estado, ...JSON.parse(fs.readFileSync(ESTADO, 'utf8')) }; } catch {}
+const valido = s => s && typeof s.endpoint === 'string' && s.endpoint.startsWith('https://') && s.keys && s.keys.p256dh && s.keys.auth;
+
+// También acepta códigos pegados a mano en el secreto PUSH_SUBSCRIPTION (opcional)
+for (const l of (process.env.PUSH_SUBSCRIPTION || '').split('\n').map(x => x.trim()).filter(Boolean)) {
+  try { const s = JSON.parse(l); if (valido(s) && !estado.moviles.some(m => m.endpoint === s.endpoint)) estado.moviles.push({ ...s, nuevo: true }); } catch {}
 }
 
-// Fecha de hoy en España
-const partes = Object.fromEntries(
-  new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'numeric' })
-    .formatToParts(new Date()).map(p => [p.type, p.value])
-);
-const dia = +partes.day, mes = +partes.month;
+// ---------- 1) recoger del buzón ----------
+try {
+  const r = await fetch(`${BUZON}/json?poll=1&since=all`);
+  const texto = await r.text();
+  for (const linea of texto.split('\n').filter(Boolean)) {
+    try {
+      const ev = JSON.parse(linea);
+      if (ev.event !== 'message' || !ev.message) continue;
+      const s = JSON.parse(ev.message);
+      if (!valido(s)) continue;
+      const i = estado.moviles.findIndex(m => m.endpoint === s.endpoint);
+      if (i === -1) estado.moviles.push({ endpoint: s.endpoint, keys: s.keys, nuevo: true });
+    } catch {}
+  }
+} catch (e) { console.log('No se pudo leer el buzón:', e.message); }
+
+// ---------- envío ----------
+async function enviar(aviso, lista) {
+  let ok = 0;
+  for (const m of lista) {
+    try {
+      await webpush.sendNotification({ endpoint: m.endpoint, keys: m.keys }, JSON.stringify(aviso), { TTL: 60 * 60 * 20 });
+      ok++;
+    } catch (e) {
+      console.log('Fallo en un móvil:', e.statusCode || '', (e.body || e.message || '').toString().slice(0, 120));
+      if (e.statusCode === 404 || e.statusCode === 410) m.borrar = true; // ya no existe
+    }
+  }
+  return ok;
+}
+
+// 2) bienvenida a los nuevos
+const nuevos = estado.moviles.filter(m => m.nuevo);
+if (nuevos.length) {
+  const n = await enviar({ title: 'Todo listo', body: 'A partir de ahora te avisaré cada mañana de tu vale nuevo.' }, nuevos);
+  console.log(`Bienvenida enviada a ${n} móvil(es) nuevo(s).`);
+}
+estado.moviles.forEach(m => delete m.nuevo);
+
+// 3) aviso del día
+const p = Object.fromEntries(new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid', year: 'numeric', day: 'numeric', month: 'numeric', hour: 'numeric', hourCycle: 'h23'
+}).formatToParts(new Date()).map(x => [x.type, x.value]));
+const dia = +p.day, mes = +p.month, hora = +p.hour, hoy = `${p.year}-${mes}-${dia}`;
 
 const FRASES = [
   'Empieza la cuenta atrás. Tu primer vale ya está esperándote.',
@@ -45,35 +96,16 @@ const FRASES = [
   'Feliz Nochebuena. La última casilla ya es tuya.'
 ];
 
-let aviso;
 if (PRUEBA) {
-  aviso = { title: 'Prueba de avisos', body: 'Si ves esto, los avisos funcionan.' };
-} else if (mes === 12 && dia >= 1 && dia <= 24) {
-  aviso = { title: '¡Tienes un vale nuevo!', body: FRASES[dia - 1], day: dia };
+  const n = await enviar({ title: 'Prueba de avisos', body: 'Si ves esto, los avisos funcionan.' }, estado.moviles);
+  console.log(`Prueba enviada a ${n} de ${estado.moviles.length} móvil(es).`);
+} else if (mes === 12 && dia <= 24 && hora >= 8 && hora < 13 && estado.ultimoAviso !== hoy) {
+  const n = await enviar({ title: '¡Tienes un vale nuevo!', body: FRASES[dia - 1] }, estado.moviles);
+  if (n > 0) estado.ultimoAviso = hoy;
+  console.log(`Aviso del día ${dia} enviado a ${n} de ${estado.moviles.length} móvil(es).`);
 } else {
-  console.log(`Hoy (${dia}/${mes}) no toca aviso.`);
-  process.exit(0);
+  console.log(`Ahora (${dia}/${mes}, ${hora}h) no toca aviso diario. Móviles apuntados: ${estado.moviles.length}.`);
 }
 
-webpush.setVapidDetails('mailto:avisos@example.com', PUBLICA, PRIVADA);
-
-// Admite uno o varios códigos (uno por línea, o una lista JSON)
-let subs = [];
-try {
-  const j = JSON.parse(CODIGOS);
-  subs = Array.isArray(j) ? j : [j];
-} catch {
-  subs = CODIGOS.split('\n').map(l => l.trim()).filter(Boolean).map(l => JSON.parse(l));
-}
-
-let ok = 0;
-for (const s of subs) {
-  try {
-    await webpush.sendNotification(s, JSON.stringify(aviso), { TTL: 60 * 60 * 20 });
-    ok++;
-  } catch (e) {
-    console.log('No se pudo enviar a un dispositivo:', e.statusCode || '', e.body || e.message);
-  }
-}
-console.log(`Aviso enviado a ${ok} de ${subs.length} dispositivo(s): ${aviso.body}`);
-if (ok === 0) process.exit(1);
+estado.moviles = estado.moviles.filter(m => !m.borrar);
+fs.writeFileSync(ESTADO, JSON.stringify(estado, null, 2) + '\n');

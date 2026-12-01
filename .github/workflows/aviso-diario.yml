@@ -2,14 +2,21 @@ name: Aviso diario del vale
 
 on:
   schedule:
-    # 07:00 UTC = 08:00 en España (invierno), del 1 al 24 de diciembre
-    - cron: '0 7 1-24 12 *'
+    # Cada hora en diciembre: recoge móviles nuevos y, por la mañana, envía el aviso del día
+    - cron: '7 * 1-24 12 *'
   workflow_dispatch:
     inputs:
       prueba:
-        description: '¿Enviar un aviso de prueba?'
+        description: '¿Enviar un aviso de prueba ahora?'
         type: boolean
         default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
 
 jobs:
   avisar:
@@ -25,3 +32,9 @@ jobs:
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
           PRUEBA: ${{ github.event_name == 'workflow_dispatch' && inputs.prueba }}
+      - name: Guardar móviles apuntados
+        run: |
+          git config user.name "avisos-bot"
+          git config user.email "avisos-bot@users.noreply.github.com"
+          git add avisos/suscripciones.json
+          git diff --cached --quiet || (git commit -m "Actualizar avisos" && git push)
