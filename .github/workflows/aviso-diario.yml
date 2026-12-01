@@ -1,0 +1,27 @@
+name: Aviso diario del vale
+
+on:
+  schedule:
+    # 07:00 UTC = 08:00 en España (invierno), del 1 al 24 de diciembre
+    - cron: '0 7 1-24 12 *'
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: '¿Enviar un aviso de prueba?'
+        type: boolean
+        default: true
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3.6.7
+      - run: node avisos/enviar.mjs
+        env:
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+          PRUEBA: ${{ github.event_name == 'workflow_dispatch' && inputs.prueba }}

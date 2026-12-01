@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis vales">
+<meta name="theme-color" content="#8f1530">
+<title>24 vales para ti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno y festivo, como una caja que se regala; poco texto, mucha ilusión
+   IDEA: un calendario de adviento de cartón con 24 puertecitas de tamaños distintos
+   PICTURE: el propio calendario a pantalla casi completa; puertas que giran sobre su bisagra
+   COLOUR and TYPE: rojo vino #8f1530 de fondo, verde abeto #1d4a3a de apoyo, oro #f0c25a de acento; Instrument Serif + Manrope + Caveat para las notas
+   LAYOUT: cabecera con cuenta atrás, rejilla de 24 puertas, tarjeta emergente con el contenido del día */
+:root{color-scheme:light dark;
+ --bg:light-dark(#8f1530,#3d0812);--ink:#fff7ee;--pine:light-dark(#1d4a3a,#0f2a21);--pine2:light-dark(#245a47,#163a2e);
+ --gold:#f0c25a;--paper:light-dark(#fffaf2,#fdf3e6);--paperInk:#3a1018;--soft:#ffe9d6cc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,14px) 60px}
+header{text-align:center}
+.to{font:700 26px/1 Caveat,cursive;color:var(--gold);margin:0}
+h1{font:400 clamp(40px,8vw,60px)/1.05 "Instrument Serif",serif;margin:6px 0 0;text-wrap:balance}
+h1 i{color:var(--gold)}
+.count{display:flex;justify-content:center;gap:10px;margin:18px 0 0;flex-wrap:wrap}
+.count div{background:#00000026;border:1px solid #ffffff26;border-radius:12px;padding:8px 12px;min-width:68px}
+.count b{display:block;font:400 30px/1 "Instrument Serif",serif}
+.count span{font-size:12px;color:var(--soft)}
+.hint{margin:12px auto 0;color:var(--soft);font-size:14px;max-width:46ch}
+.preview{display:inline-flex;align-items:center;gap:10px;margin-top:14px;background:#00000033;border:1px dashed #ffffff55;border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px}
+.preview input{width:20px;height:20px;accent-color:var(--gold)}
+/* calendario */
+.cal{margin-top:28px;background:var(--pine);border-radius:18px;padding:clamp(10px,2vw,18px);box-shadow:0 30px 60px -30px #000a,inset 0 0 0 6px var(--pine2);
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(78px,11vw,118px);grid-auto-flow:dense;gap:clamp(8px,1.3vw,14px)}
+.w2{grid-column:span 2}.h2{grid-row:span 2}
+.door{position:relative;perspective:900px;border:0;padding:0;background:var(--paper);border-radius:10px;overflow:visible}
+.door .in{position:absolute;inset:0;border-radius:10px;background:radial-gradient(circle at 50% 45%,#fff7e0,#f3dcb4);display:grid;place-items:center;color:var(--paperInk);overflow:hidden}
+.door .in svg{width:38%;max-width:46px;opacity:.85}
+.door .front{position:absolute;inset:0;border-radius:10px;transform-origin:left center;transition:transform .9s cubic-bezier(.3,1.4,.5,1);backface-visibility:hidden;
+ display:flex;align-items:flex-start;justify-content:space-between;padding:8px 10px;box-shadow:inset 0 0 0 2px #ffffff22,0 6px 14px -8px #000b}
+.door .num{font:400 clamp(30px,4.6vw,52px)/1 "Instrument Serif",serif}
+.door.h2 .num,.door.w2 .num{font-size:clamp(40px,6vw,72px)}
+.door .lock{font-size:11px;font-weight:700;background:#0000002e;border-radius:999px;padding:2px 8px;white-space:nowrap;align-self:flex-end}
+.door .knob{position:absolute;right:9px;top:50%;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 1px 0 #0006}
+.c0{background:#c22a45}.c1{background:#e9e1d3;color:var(--paperInk)}.c2{background:#2f6b54}.c3{background:#d79a2b;color:#3a1d05}.c4{background:#a3203a}.c5{background:#f4ece0;color:var(--paperInk)}
+.door.c1 .lock,.door.c5 .lock{background:#3a10181a}
+.door.open .front{transform:rotateY(-108deg)}
+.door.today .front{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:inset 0 0 0 3px var(--gold),0 0 22px 2px #f0c25a99}}
+.door.locked{cursor:not-allowed}
+.door.locked .front{filter:saturate(.75)}
+.door.d24 .front{background:repeating-linear-gradient(135deg,#c22a45 0 18px,#a3203a 18px 36px)}
+.door.d24 .front::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 46%,var(--gold) 46% 54%,transparent 54%),linear-gradient(transparent 46%,var(--gold) 46% 54%,transparent 54%);border-radius:10px;opacity:.95}
+.door.d24 .num,.door.d24 .lock{position:relative;z-index:1}
+.mine{margin-top:34px}.mine h2{font:400 34px/1.05 "Instrument Serif",serif;margin:0 0 12px}
+.mine ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mine li button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--paper);color:var(--paperInk);border:0;border-radius:12px;padding:10px 14px;min-height:56px}
+.mine li .ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#8f1530;color:#fff}.mine li .ic svg{width:18px;height:18px}
+.mine li b{display:block;font-size:15px;line-height:1.25}.mine li small{color:#8a5a62}
+.mine li.used button{opacity:.6}.mine li.used b{text-decoration:line-through}
+.note{text-align:center;color:var(--soft);font-size:13px;margin-top:18px}
+/* tarjeta */
+.sheet{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:#1a0408b8;backdrop-filter:blur(4px)}
+.sheet.on{display:grid}
+.card{position:relative;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);color:var(--paperInk);border-radius:16px;padding:28px 24px 24px;box-shadow:0 30px 70px -20px #000;animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}}
+.card .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.02em;background:#8f15301a;color:#8f1530;border-radius:999px;padding:4px 12px}
+.card .tag svg{width:14px;height:14px}
+.card .day{font:400 18px "Instrument Serif",serif;color:#8a5a62;margin:12px 0 0}
+.card h2{font:400 34px/1.08 "Instrument Serif",serif;margin:2px 0 10px;text-wrap:balance}
+.card .body{font:700 25px/1.3 Caveat,cursive;white-space:pre-line}
+.card .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#3a10180f;font-size:18px}
+.sign{text-align:right;font:700 22px Caveat,cursive;color:#8a5a62;margin:6px 0 0}
+.ticket{position:relative;margin-top:18px;border:2px dashed #8f1530;border-radius:14px;padding:18px 16px 16px;text-align:center;background:#8f153008}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--paper);border:2px dashed #8f1530}
+.ticket::before{left:-11px;clip-path:inset(0 0 0 50%)}.ticket::after{right:-11px;clip-path:inset(0 50% 0 0)}
+.ticket .ti{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#8f1530;color:#fff}.ticket .ti svg{width:22px;height:22px}
+.ticket h2{font:400 28px/1.1 "Instrument Serif",serif;margin:8px 0 4px}
+.ticket p{margin:0;font-size:14px;color:#6a4048}
+.ticket .btn{display:inline-flex;align-items:center;gap:8px;margin-top:14px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;padding:11px 22px;min-height:44px;text-decoration:none}
+.ticket .btn svg{width:20px;height:20px}.ticket .btn:focus-visible{outline:3px solid #8f1530;outline-offset:3px}
+.ticket .wa{font-size:12px;margin-top:8px;color:#8a5a62}.ticket.used .btn{background:#9a8a8c}
+.ticket button{margin-top:14px;border:0;border-radius:999px;background:#8f1530;color:#fff;font-weight:700;padding:11px 24px;min-height:44px}
+.ticket.used{border-color:#9a8a8c;color:#7a6a6c}.ticket.used .ti,.ticket.used button{background:#9a8a8c}
+.vale{margin-top:18px;border:2px dashed #8f1530;border-radius:12px;padding:14px;text-align:center}
+.vale button{margin-top:10px;border:0;border-radius:999px;background:#8f1530;color:#fff;font-weight:700;padding:11px 22px;min-height:44px}
+.vale.used{border-color:#9a8a8c;color:#7a6a6c}
+.vale.used button{background:#9a8a8c}
+.stamp{display:block;font:700 26px Caveat,cursive;color:#8f1530;transform:rotate(-6deg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--paper);color:var(--paperInk);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.wrap{padding-top:max(clamp(24px,4vw,48px),env(safe-area-inset-top));padding-bottom:max(60px,env(safe-area-inset-bottom))}
+.tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1px solid #ffffff55;background:#00000026;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;font-size:14px}
+.pill svg{width:18px;height:18px}.pill.on{background:var(--gold);color:#3a1d05;border-color:var(--gold)}
+.today-banner{display:inline-block;margin-top:14px;background:var(--gold);color:#3a1d05;font-weight:800;border-radius:999px;padding:8px 16px;font-size:14px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.heart{position:fixed;z-index:25;pointer-events:none;color:var(--gold);font-size:22px;animation:fly 1.1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(var(--r));opacity:0}}
+.card ol{margin:10px 0 0;padding-inline-start:22px;font-size:15px;line-height:1.5}.card ol li{margin-bottom:6px}
+.card .okbtn{display:inline-flex;align-items:center;gap:8px;margin-top:16px;border:0;border-radius:999px;background:#8f1530;color:#fff;font-weight:700;padding:11px 22px;min-height:44px;text-decoration:none}
+.card .okbtn.green{background:#1f8a4c}.card .okbtn svg{width:20px;height:20px}
+@media(max-width:640px){.cal{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:86px}.count div{min-width:60px;padding:6px 10px}.count b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.today-banner,.heart{animation:none}.heart{display:none}.door .front{transition:none}.door.today .front,.card{animation:none}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <p class="to" id="to"></p>
+    <h1>24 vales para ti <i>✦</i></h1>
+    <div class="count" id="count"></div>
+    <p class="hint" id="hint"></p>
+    <div id="banner"></div>
+    <div class="tools"><button class="pill" id="notif" hidden></button><button class="pill" id="inst" hidden>Añadir a la pantalla de inicio</button></div>
+  </header>
+  <section class="cal" id="cal" aria-label="Calendario de adviento"></section>
+  <section id="mine" class="mine"></section>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ct"><div class="card" id="card"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ================= AJUSTES ================= */
+const PARA='Para mi bebé';          // nombre de ella
+const DE='Tu niño';           // tu firma
+const ANIO=2026, MES=11;       // diciembre (0 = enero)
+const WHATSAPP='34679219416';  // tu número de WhatsApp
+const VAPID='BJjIgHGMgQ-ljF2M2_ifc9XuE-_m0Cv9azaa76-khY1UAPrSP5Yvmu8rc_ng9CZ7ucgjkC2fGuJnnrv87Znsyjw';
+/* cada día: [icono, vale, condiciones, mensaje para ella] */
+const DIAS=[
+ ['taza','Vale por un desayuno sorpresa','Un sábado o domingo por la mañana aparezco en tu puerta con tu desayuno favorito.','Empieza diciembre y quiero que cada mañana tengas un motivo para sonreír.\nEste es el primero de 24.'],
+ ['vela','Vale por una cena a la luz de las velas','Un finde en el campo: mantel, velas, tu plato favorito hecho por mí y nada de prisas. Después te llevo a casa.','No necesito un restaurante caro para sentirme el más afortunado.\nMe basta con tenerte enfrente.'],
+ ['manos','Vale por un masaje relajante','La próxima tarde que vayamos al campo, con velas y aceite. Sin reloj.','Te mereces que alguien cuide de ti igual que tú cuidas de todo el mundo.\nEse alguien quiero ser yo.'],
+ ['sol','Vale por un picnic al atardecer','Un finde: manta, cesta con tus cosas favoritas y la puesta de sol para los dos.','Todos los atardeceres son bonitos,\npero los que veo contigo se me quedan grabados.'],
+ ['flor','Vale por un ramo de flores','Un día entre semana, cuando menos te lo esperes, te lo llevo a tu puerta.','Las flores se marchitan.\nLo que siento por ti, no.'],
+ ['corazon','Vale por un abrazo infinito','De esos en los que se para el mundo. Cada vez que nos veamos: este no se gasta nunca.','Si pudiera, me quedaría a vivir en tus abrazos.'],
+ ['estrella','Vale por repetir nuestra primera cita','Un finde: mismo sitio, mismos nervios… pero ahora sabiendo lo que vino después.','Aquel día no sabía que estaba conociendo a la persona más importante de mi vida.\nAhora sí lo sé.'],
+ ['carta','Vale por una carta de amor','Escrita a mano, en papel. Te la doy en mano la próxima vez que nos veamos.','Hay cosas que no caben en una pantalla.\nEsas te las escribiré a mano.'],
+ ['luna','Vale por una tarde de estrellas','Un sábado en el campo: manta, algo calentito y el cielo entero para los dos. Luego te dejo en casa.','Habrá millones de estrellas,\npero yo voy a estar mirándote a ti.'],
+ ['regalo','Vale por una cita sorpresa','Tú solo dime qué finde. No preguntes nada: yo me encargo de todo.','Después de todo este tiempo sigo queriendo conquistarte cada día.'],
+ ['musica','Vale por un baile lento','En el campo, con nuestra canción, abrazados y sin nadie mirando.','Contigo hasta el silencio suena bonito.'],
+ ['corona','Vale por un día entero para ti','Un sábado o domingo de la mañana a la noche: sin móvil, sin planes míos. Todo lo decides tú.','Eres mi prioridad.\nY quiero que lo notes, no solo que lo leas.'],
+ ['camara','Vale por una sesión de fotos juntos','Tú y yo en nuestro sitio favorito, para guardar este momento.','Quiero guardar este capítulo de nuestra historia para leerlo dentro de muchos años.'],
+ ['corazon','Vale por un «sí» a lo que quieras','Lo que pidas, dentro de lo razonable (y un poquito más).','Ya vamos por la mitad, y todavía me quedan muchas formas de decirte que te quiero.'],
+ ['manta','Vale por una tarde de mimos','En el campo: manta, peli y yo de almohada todo el rato que quieras.','Mi sitio favorito del mundo es cualquiera en el que estés tú.'],
+ ['beso','Vale por 100 besos','Canjeables cuando quieras y donde quieras. Yo llevo la cuenta.','Te daría cien más, y otros cien, y no me cansaría nunca.'],
+ ['copo','Vale por una cita en la pista de hielo','Patinamos de la mano y después, chocolate calentito para entrar en calor.','Si te caes, te sujeto.\nY si me caigo yo, por lo menos te habrás reído.'],
+ ['plato','Vale por una cena en tu restaurante favorito','Te recojo en tu casa, tú vas preciosa (como siempre) y yo invito.','Lo mejor de cada cena no es la comida,\nes la compañía.'],
+ ['coche','Vale por una visita sorpresa','Un día entre semana, sin avisar, me presento en tu puerta solo para darte un beso.','Hay días en los que un finde queda demasiado lejos.\nPara esos días, este vale.'],
+ ['plato','Vale por cocinar juntos en el campo','Elegimos una receta nueva, ponemos música y la hacemos entre los dos.','Contigo hasta lo más sencillo se convierte en mi plan favorito.'],
+ ['vela','Vale por una tarde de spa para los dos','Circuito, jacuzzi y desconexión total. Tú eliges el finde.','Quiero verte relajada, feliz y sin pensar en nada más que en nosotros.'],
+ ['caja','Vale por una caja de recuerdos','Una caja hecha por mí con fotos, entradas y pequeñas cosas nuestras.','Cada recuerdo contigo lo guardo como un tesoro.\nAhora también podrás tenerlos tú.'],
+ ['estrella','Vale por un plan que tú elijas','Un finde a tu manera. Yo solo digo que sí.','Mañana se acaba el calendario,\npero lo que siento por ti no tiene fecha de caducidad.'],
+ ['regalo','Vale por una escapada de un día','Salimos por la mañana al sitio que tú elijas y volvemos por la noche. Yo me encargo de todo.','Feliz Nochebuena, mi amor.\nGracias por cada día de este año. Lo que más ilusión me hace del que viene es seguir dando pasos contigo.\nTe quiero.']
+];
+/* ============================================ */
+const ICON={
+ taza:'<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>',
+ manos:'<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/><path d="M9 11h6"/>',
+ peli:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M7 7l2-4M13 7l2-4"/>',
+ plato:'<circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="3.5"/><path d="M3 4v6M21 4v16"/>',
+ corazon:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/>',
+ luna:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+ estrella:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.8 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+ corona:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+ regalo:'<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M12 9v12M3 13h18M12 9C9 3 5 6 8 9M12 9c3-6 7-3 4 0"/>',
+ bolsa:'<path d="M5 8h14l-1 13H6z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+ camara:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2.5h5L16 6"/>',
+ manta:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M3 14h18M8 5v14M16 5v14"/>',
+ dado:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+ carta:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',
+ coche:'<path d="M4 16V12l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/><path d="M4 12h16"/>',
+ movil:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ copo:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/>',
+ flor:'<circle cx="12" cy="8" r="2.5"/><path d="M12 5.5C11 2 7 3 9.6 7M14.4 7C17 3 13 2 12 5.5M9.6 9C6 9 6 13 10 11M14.4 9C18 9 18 13 14 11M12 10.5V21M12 17c-3-3-6-1-6-1M12 15c3-3 6-1 6-1"/>',
+ sol:'<circle cx="12" cy="14" r="4"/><path d="M3 18h18M12 4v3M5 8l2 2M19 8l-2 2"/>',
+ vela:'<rect x="9" y="10" width="6" height="11" rx="1"/><path d="M12 10V8M12 8c-2-2 0-5 0-5s2 3 0 5z"/>',
+ beso:'<path d="M4 12c3-4 6-4 8-1 2-3 5-3 8 1-3 4-6 5-8 4-2 1-5 0-8-4z"/><path d="M4 12h16"/>',
+ caja:'<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>',
+ musica:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+ wa:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z"/>',
+ bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/>',
+ vale:'<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2"/>'};
+const svg=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${ICON[t]}</svg>`;
+const $=id=>document.getElementById(id);
+const SIZE={1:'w2',3:'w2',5:'h2',7:'h2',10:'w2',12:'w2',15:'w2',18:'w2',19:'w2',24:'w2 h2'};
+const ORDER=[11,3,17,1,22,8,14,6,20,5,24,10,2,19,13,7,23,4,16,9,21,12,18,15];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let opened=new Set(store.get('vales2-open',[])),used=new Set(store.get('vales2-used',[])),preview=false;
+
+const now=()=>new Date();
+const dayDate=d=>new Date(ANIO,MES,d);
+const canOpen=d=>preview||now()>=dayDate(d);
+const isToday=d=>{const n=now();return n.getFullYear()===ANIO&&n.getMonth()===MES&&n.getDate()===d};
+
+function render(){
+  mine();
+  $('cal').innerHTML=ORDER.map((d,i)=>{
+    const ok=canOpen(d),op=opened.has(d)&&ok;
+    return `<button class="door c${i%6} ${SIZE[d]||''} ${d===24?'d24':''} ${ok?'':'locked'} ${op?'open':''} ${isToday(d)&&!op?'today':''}" data-d="${d}" aria-label="Día ${d}${ok?'':', se abre el '+d+' de diciembre'}">
+      <span class="in">${svg(DIAS[d-1][0])}</span>
+      <span class="front ${d===24?'':'c'+(i%6)}"><span class="num">${d}</span>${ok?'':`<span class="lock">${d} dic</span>`}<span class="knob"></span></span></button>`}).join('');
+}
+function mine(){
+  const list=[...opened].filter(canOpen).sort((a,b)=>a-b);
+  if(!list.length){$('mine').innerHTML='';return}
+  const left=list.filter(d=>!used.has(d)).length;
+  $('mine').innerHTML=`<h2>Tus vales <small style="font:600 14px Manrope,sans-serif;opacity:.8">${left} por usar</small></h2><ul>`+
+   list.map(d=>`<li class="${used.has(d)?'used':''}"><button data-d="${d}"><span class="ic">${svg(DIAS[d-1][0])}</span><span><b>${DIAS[d-1][1]}</b><small>${d} dic · ${used.has(d)?'disfrutado':'por usar'}</small></span></button></li>`).join('')+'</ul>';
+}
+$('mine').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.d)});
+function tick(){
+  const n=now(),xmas=new Date(ANIO,MES,24),first=dayDate(1);
+  let target,label;
+  if(n<first){target=first;label='para abrir la primera casilla'}
+  else if(n<xmas){target=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);label='para la siguiente casilla'}
+  else{target=null}
+  if(target){const s=Math.max(0,(target-n)/1000|0);
+    const p=[[s/86400|0,'días'],[(s%86400)/3600|0,'horas'],[(s%3600)/60|0,'min'],[s%60,'seg']];
+    $('count').innerHTML=p.map(([v,l])=>`<div><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`).join('');
+    $('hint').textContent=(n<first?'Para abrir la primera casilla.':'Para la siguiente casilla. Cada día se abre un vale nuevo para ti.');}
+  else{$('count').innerHTML='';$('hint').textContent='Feliz Navidad. Tus vales siguen aquí: canjéalos cuando quieras.'}
+}
+const waText=v=>{let t=v.replace(/^Vale por (un |una |)/,'');t=t.charAt(0).toUpperCase()+t.slice(1);return `Quiero canjear mi vale de "${t}"`};
+const waLink=v=>`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waText(v))}`;
+function show(d){
+  const [ic,vale,cond,msg]=DIAS[d-1],u=used.has(d);
+  $('card').innerHTML=`<button class="x" id="x" aria-label="Cerrar">✕</button><span class="tag">${svg('vale')}Vale canjeable · ${d} de diciembre</span>
+   <div class="body" style="margin-top:14px">${msg}</div>
+   <p class="sign">— ${DE}</p>
+   <div class="ticket ${u?'used':''}"><span class="ti">${svg(ic)}</span><h2 id="ct">${vale}</h2><p>${cond}</p>
+    ${u?'<span class="stamp">¡Canjeado!</span>':''}
+    <a class="btn" id="use" data-d="${d}" href="${waLink(vale)}" target="_blank" rel="noopener">${svg('wa')}${u?'Volver a pedírselo':'Canjear por WhatsApp'}</a>
+    <p class="wa">Se abrirá WhatsApp con el mensaje listo para enviárselo a ${DE.toLowerCase()}.</p></div>`;
+  $('sheet').classList.add('on');$('x').focus();
+}
+function hide(){$('sheet').classList.remove('on')}
+$('cal').addEventListener('click',e=>{
+  const b=e.target.closest('.door');if(!b)return;const d=+b.dataset.d;
+  if(!canOpen(d)){toast(`Paciencia… esta se abre el ${d} de diciembre`);return}
+  if(!opened.has(d)){opened.add(d);if(!preview)store.set('vales2-open',[...opened]);b.classList.add('open');b.classList.remove('today');mine();hearts(b);banner();
+    setTimeout(()=>show(d),matchMedia('(prefers-reduced-motion:reduce)').matches?0:650)}
+  else show(d);
+});
+$('sheet').addEventListener('click',e=>{
+  if(e.target.id==='sheet'||e.target.closest('#x'))return hide();
+  const u=e.target.closest('#use');if(u&&!used.has(+u.dataset.d)){const d=+u.dataset.d;used.add(d);if(!preview)store.set('vales2-used',[...used]);setTimeout(()=>{show(d);mine()},400);toast('Vale canjeado ♥')}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+try{localStorage.removeItem('adv-open');localStorage.removeItem('adv-used')}catch(e){}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- mejoras: corazones, aviso de hoy, insignia ---------- */
+function hearts(el){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  for(let i=0;i<14;i++){const h=document.createElement('span');h.className='heart';h.textContent='♥';
+    h.style.left=x+'px';h.style.top=y+'px';const a=Math.random()*Math.PI*2,dist=60+Math.random()*90;
+    h.style.setProperty('--dx',Math.cos(a)*dist+'px');h.style.setProperty('--dy',Math.sin(a)*dist-40+'px');h.style.setProperty('--r',(Math.random()*80-40)+'deg');
+    h.style.fontSize=(14+Math.random()*16)+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1200)}
+}
+function todayDay(){const n=now();return n.getFullYear()===ANIO&&n.getMonth()===MES&&n.getDate()<=24?n.getDate():0}
+function banner(){
+  const t=todayDay(),pend=t&&!opened.has(t);
+  $('banner').innerHTML=pend?'<span class="today-banner">¡Hoy tienes un vale nuevo esperándote!</span>':'';
+  try{if(navigator.setAppBadge){pend?navigator.setAppBadge(1):navigator.clearAppBadge()}}catch(e){}
+}
+let lastDay=now().getDate();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();banner();tick()}});
+setInterval(()=>{const d=now().getDate();if(d!==lastDay){lastDay=d;render();banner()}},30000);
+
+/* ---------- app: instalar y avisos ---------- */
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let installEvt=null,reg=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;setupButtons()});
+function sheetHTML(h){$('card').innerHTML=`<button class="x" id="x" aria-label="Cerrar">✕</button>`+h;$('sheet').classList.add('on');$('x').focus()}
+function setupButtons(){
+  const inst=$('inst');
+  inst.hidden=standalone();
+  inst.innerHTML=svg('share')+'Añadir a la pantalla de inicio';
+  inst.onclick=async()=>{
+    if(installEvt){installEvt.prompt();await installEvt.userChoice;installEvt=null;setupButtons();return}
+    sheetHTML(`<span class="tag">${svg('share')}Instalar</span><h2 id="ct" style="font:400 30px/1.1 'Instrument Serif',serif;margin:12px 0 4px">Tenlo como una app</h2>
+     ${isIOS?`<ol><li>Abre esta página en <b>Safari</b>.</li><li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elige <b>«Añadir a pantalla de inicio»</b> y pulsa <b>Añadir</b>.</li><li>Abre la app desde el icono nuevo y activa los avisos.</li></ol>`
+     :`<ol><li>Abre esta página en <b>Chrome</b>.</li><li>Pulsa los <b>tres puntos</b> de arriba a la derecha.</li><li>Elige <b>«Añadir a pantalla de inicio»</b> o <b>«Instalar aplicación»</b>.</li><li>Abre la app desde el icono nuevo y activa los avisos.</li></ol>`}`);
+  };
+  const nb=$('notif'),can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  if(!can||(isIOS&&!standalone())){nb.hidden=true;return}
+  nb.hidden=false;
+  const on=Notification.permission==='granted'&&store.get('vales2-push',false);
+  nb.classList.toggle('on',on);
+  nb.innerHTML=svg('bell')+(on?'Avisos activados':'Avísame de cada vale nuevo');
+  nb.onclick=on?showCode:enablePush;
+}
+function b64(u){const p='='.repeat((4-u.length%4)%4),s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}
+async function enablePush(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Sin permiso no puedo avisarte');return}
+    reg=reg||await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    store.set('vales2-push',true);store.set('vales2-sub',JSON.stringify(sub));
+    reg.showNotification('¡Avisos activados!',{body:'Cada mañana te avisaré cuando tengas un vale nuevo.',icon:'icon-192.png',badge:'badge-96.png',tag:'vale'});
+    setupButtons();showCode(true);
+  }catch(e){toast('No he podido activar los avisos en este móvil')}
+}
+async function showCode(first){
+  let code=store.get('vales2-sub','');
+  try{reg=reg||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){code=JSON.stringify(sub);store.set('vales2-sub',code)}}catch(e){}
+  sheetHTML(`<span class="tag">${svg('bell')}Avisos</span><h2 id="ct" style="font:400 30px/1.1 'Instrument Serif',serif;margin:12px 0 4px">${first===true?'¡Casi listo!':'Avisos activados'}</h2>
+   <p style="margin:6px 0 0">Último paso: envíale este código a ${DE.toLowerCase()} para que tus avisos lleguen cada mañana.</p>
+   <a class="okbtn green" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(code)}" target="_blank" rel="noopener">${svg('wa')}Enviar código por WhatsApp</a>`);
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>{reg=r}).catch(()=>{})}
+setupButtons();
+
+/* nieve */
+const cv=$('snow'),cx=cv.getContext('2d');let fl=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;fl=Array.from({length:Math.min(90,innerWidth/12|0)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.2+.6,s:Math.random()*.6+.25,w:Math.random()*6}))}
+function snow(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#ffffffb0';
+  for(const f of fl){f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.3;if(f.y>cv.height){f.y=-4;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}
+  requestAnimationFrame(snow)}
+addEventListener('resize',size);
+
+$('to').textContent=PARA;
+render();banner();tick();setInterval(()=>{const before=now().getDate();tick();},1000);
+setInterval(render,60000);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){size();snow()}
+}
+</script>
+</body>
+</html>
